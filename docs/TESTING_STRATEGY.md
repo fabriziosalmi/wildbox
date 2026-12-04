@@ -93,6 +93,7 @@ services:
   identity-test:
     build: ./open-security-identity
     environment:
+      # l0git: ignore creds_in_url reason: throwaway test database in the testing guide
       DATABASE_URL: postgresql://postgres:test_password@postgres-test/wildbox_test
       REDIS_URL: redis://redis-test:6379/0
       JWT_SECRET_KEY: test-secret-key-do-not-use-in-production
@@ -206,6 +207,7 @@ from redis import Redis
 @pytest.fixture(scope="session")
 def postgres_url():
     """Test database URL"""
+    # l0git: ignore creds_in_url reason: throwaway test database in the testing guide
     return "postgresql://postgres:test_password@postgres-test/wildbox_test"
 
 @pytest.fixture(scope="session")
