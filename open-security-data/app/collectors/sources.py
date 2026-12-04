@@ -184,7 +184,7 @@ class PhishTankCollector(HTTPCollector):
     def __init__(self, source):
         super().__init__(source)
         if not source.url:
-            source.url = "http://data.phishtank.com/data/online-valid.json"
+            source.url = "https://data.phishtank.com/data/online-valid.json"
     
     def parse_item(self, raw_item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """Parse PhishTank item"""
