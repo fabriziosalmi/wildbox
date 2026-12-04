@@ -81,9 +81,11 @@ def get_default_paths() -> Dict[str, str]:
     
     if is_windows():
         return {
+            # slopless-disable-next-line VBC-019 -- Windows fallback when PROGRAMFILES is unset
             'config_dir': os.path.join(os.environ.get('PROGRAMFILES', 'C:\\Program Files'), 'SecuritySensor'),
             'data_dir': os.path.join(os.environ.get('APPDATA', ''), 'SecuritySensor'),
             'log_dir': os.path.join(os.environ.get('APPDATA', ''), 'SecuritySensor', 'logs'),
+            # slopless-disable-next-line VBC-019 -- Windows fallback when TEMP is unset
             'temp_dir': os.environ.get('TEMP', 'C:\\Windows\\Temp')
         }
     else:  # Unix-like (Linux, macOS)
