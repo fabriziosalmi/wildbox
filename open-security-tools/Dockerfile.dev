@@ -58,8 +58,12 @@ RUN pip install --no-cache-dir --no-index --no-build-isolation \
         "/tmp/open-security-shared[fastapi,metrics]" \
     && pip check
 
-# Create app directory
-RUN mkdir -p /app/logs
+# Unprivileged user with a fixed UID, as in Dockerfile. docker-compose.dev.yml
+# bind-mounts the checkout over /app and only reads it (no bytecode is written).
+RUN useradd --uid 10001 --create-home --shell /bin/bash --user-group wildbox \
+    && mkdir -p /app/logs \
+    && chown -R wildbox:wildbox /app
+USER wildbox
 
 # Expose port
 EXPOSE 8000
