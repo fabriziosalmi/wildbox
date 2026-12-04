@@ -84,4 +84,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 # (the stock openresty default config does NOT load our rate-limit zones,
 # lua_shared_dicts or env exports, so auth_handler.lua would fail) and ensures
 # a TLS cert exists.
+# Stays root: the master process binds 80 and 443 (published as-is by compose and
+# documented as such) and the entrypoint writes the certificate under /etc/ssl;
+# the workers drop to the nginx user (nginx.conf: user nginx).
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
