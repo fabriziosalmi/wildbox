@@ -533,6 +533,7 @@ if __name__ == "__main__":
     async def test():
         # Test with a suspicious URL
         test_input = URLSecurityInput(
+            # slopless-disable-next-line VBC-034 -- sample suspicious URL for the manual self-test
             url="http://bit.ly/suspicious-link",
             check_reputation=True,
             analyze_structure=True,
