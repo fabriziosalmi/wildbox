@@ -28,6 +28,7 @@ import {
   type PlaybookSummary,
 } from '@/hooks/use-responder-playbooks'
 import { addExecutionToHistory } from '@/hooks/use-execution-status'
+import { useToast } from '@/hooks/use-toast'
 import {
   Dialog,
   DialogContent,
@@ -215,6 +216,7 @@ function ExecutionDialog({
 
 export default function PlaybooksPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedTag, setSelectedTag] = useState<string>('all')
   const [executionDialog, setExecutionDialog] = useState<{
@@ -245,7 +247,11 @@ export default function PlaybooksPage() {
       router.push(`/response/runs?run_id=${response.run_id}`)
     },
     onError: error => {
-      alert(`Failed to execute playbook: ${error.message}`)
+      toast({
+        title: 'Failed to execute playbook',
+        description: error.message,
+        variant: 'destructive',
+      })
     },
   })
 
