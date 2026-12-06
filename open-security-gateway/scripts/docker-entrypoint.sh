@@ -5,9 +5,13 @@
 #  2. Write the per-address rate-limit zones nginx.conf includes, from the
 #     container's settings (render_rate_limits.sh, #756). A setting that is
 #     not a whole number in range stops the container here.
-#  3. Start OpenResty with the project's nginx.conf — NOT the stock openresty
-#     default, which lacks our lua_shared_dicts, rate-limit zones, `env`
-#     exports and CORS maps (without them auth_handler.lua cannot run).
+#  3. Hand what the host mounted to the nginx user: the key becomes readable
+#     by its group, the log directory writable. These steps are why the
+#     container starts as root; nothing else runs as root.
+#  4. Start OpenResty as the nginx user, master process included, with the
+#     project's nginx.conf — NOT the stock openresty default, which lacks our
+#     lua_shared_dicts, rate-limit zones, `env` exports and CORS maps (without
+#     them auth_handler.lua cannot run).
 set -e
 
 CRT=/etc/ssl/wildbox/wildbox.crt
@@ -53,4 +57,52 @@ fi
 # that directory read-only. `set -e` stops the container if a rate is refused.
 /usr/local/bin/render_rate_limits.sh
 
-exec /usr/local/openresty/bin/openresty -c /etc/nginx/nginx.conf -g "daemon off;"
+# $@ is what runs OpenResty: nothing, or su-exec nginx.
+start_openresty() {
+    exec "$@" /usr/local/openresty/bin/openresty -e stderr -c /etc/nginx/nginx.conf -g "daemon off;"
+}
+
+# Started with --user or `user:` already: nothing to hand over, nothing to drop.
+if [ "$(id -u)" != 0 ]; then
+    start_openresty
+fi
+
+as_nginx() { su-exec nginx "$@"; }
+
+# The key, readable by the nginx group and never by others. A key generated
+# above, or mounted from a host directory, belongs to root or to the host user
+# with mode 0600, which the nginx user cannot read.
+if [ -f "$KEY" ] && ! as_nginx test -r "$KEY"; then
+    chgrp nginx "$KEY" && chmod 0640 "$KEY" || true
+fi
+# The log directory is a bind mount in the Compose stack, created by the host.
+if ! as_nginx test -w /var/log/nginx; then
+    chown nginx:nginx /var/log/nginx || true
+fi
+for f in /var/log/nginx/*.log; do
+    if [ -e "$f" ] && ! as_nginx test -w "$f"; then
+        chown nginx:nginx "$f" || true
+    fi
+done
+# The pid file and the rate-limit zones (a tmpfs in Compose), and the cache.
+chown -R nginx:nginx /run/wildbox-gateway
+if ! as_nginx test -w /var/cache/nginx; then
+    chown -R nginx:nginx /var/cache/nginx || true
+fi
+
+# Say which path is wrong rather than let OpenResty fail on it later, or a
+# step above fail without a word.
+fail=0
+if [ -f "$KEY" ] && ! as_nginx test -r "$KEY"; then
+    echo "[entrypoint] ERROR: the nginx user cannot read $KEY. Make it readable by the nginx group (chgrp/chmod 0640) on the host." >&2
+    fail=1
+fi
+for d in /var/log/nginx /var/cache/nginx /run/wildbox-gateway; do
+    if ! as_nginx test -w "$d"; then
+        echo "[entrypoint] ERROR: the nginx user cannot write $d." >&2
+        fail=1
+    fi
+done
+[ "$fail" = 0 ] || exit 1
+
+start_openresty su-exec nginx

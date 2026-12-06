@@ -42,6 +42,8 @@ PACKAGE_USERS = {
     "wget": (DOCKERFILE, r"&& wget -O \S+ https://"),
     # What wget checks the HTTPS download against.
     "ca-certificates": (DOCKERFILE, r"&& wget -O \S+ https://"),
+    # What starts OpenResty as the nginx user once the root steps are done.
+    "su-exec": (ENTRYPOINT, r"^start_openresty su-exec nginx$"),
 }
 
 
