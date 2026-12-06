@@ -329,8 +329,10 @@ def test_the_entrypoint_writes_the_zones_before_it_starts_nginx():
     text = code((GATEWAY / "scripts" / "docker-entrypoint.sh").read_text())
 
     assert "set -e" in text
+    # Both ways OpenResty starts (as root's drop to nginx, or already as a
+    # non-root user) go through start_openresty, defined after the zones.
     assert text.index("/usr/local/bin/render_rate_limits.sh") < text.index(
-        "exec /usr/local/openresty/bin/openresty"
+        'exec "$@" /usr/local/openresty/bin/openresty'
     )
 
 
