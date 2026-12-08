@@ -17,7 +17,8 @@ LABEL org.opencontainers.image.revision=$GIT_SHA \
       org.opencontainers.image.source="https://github.com/fabriziosalmi/wildbox"
 # What the image uses, and nothing else: curl for the HEALTHCHECK below,
 # openssl for the certificate the entrypoint generates when none is mounted,
-# wget and ca-certificates to fetch lua-resty-http over HTTPS in this build.
+# wget and ca-certificates to fetch lua-resty-http over HTTPS in this build,
+# su-exec for the entrypoint to start OpenResty as the nginx user.
 # gettext, unzip, make, gcc and musl-dev were installed as well, "build tools
 # and luarocks" for a luarocks that was never installed: nothing is compiled
 # or unpacked here and nothing calls envsubst, so the image that faces the
@@ -27,7 +28,8 @@ RUN apk add --no-cache \
     curl \
     openssl \
     ca-certificates \
-    wget
+    wget \
+    su-exec
 
 # Create directories
 RUN mkdir -p /etc/nginx/lua \
@@ -69,8 +71,10 @@ RUN chmod +x /usr/local/bin/*.sh
 
 # Create nginx user and set permissions
 RUN adduser -D -s /bin/sh nginx \
+    && mkdir -p /run/wildbox-gateway \
     && chown -R nginx:nginx /var/log/nginx \
     && chown -R nginx:nginx /var/cache/nginx \
+    && chown -R nginx:nginx /run/wildbox-gateway \
     && chown -R nginx:nginx /etc/nginx
 
 # Expose ports
@@ -84,4 +88,10 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
 # (the stock openresty default config does NOT load our rate-limit zones,
 # lua_shared_dicts or env exports, so auth_handler.lua would fail) and ensures
 # a TLS cert exists.
+# No USER here: the entrypoint starts as root only to prepare what the host
+# mounted (the certificate, the log directory) and then runs OpenResty as the
+# nginx user through su-exec, master process included. Ports 80 and 443 need
+# no privilege for that: Docker sets net.ipv4.ip_unprivileged_port_start=0 in
+# the container's network namespace. It used to stay root for the bind, and
+# the gateway is the container that faces the network.
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

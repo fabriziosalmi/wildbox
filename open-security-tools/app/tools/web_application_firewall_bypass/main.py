@@ -95,9 +95,11 @@ class WAFBypassTester:
             ],
             "xxe": [
                 "<?xml version='1.0'?><!DOCTYPE test [<!ENTITY test 'safe'>]><test>&test;</test>",
+                # slopless-disable-next-line VBC-034 -- XXE test payload sent to the target WAF
                 "<!DOCTYPE test [<!ENTITY % test SYSTEM 'http://safe.example.com/test.dtd'> %test;]>"
             ],
             "ssrf": [
+                # slopless-disable-next-line VBC-034 -- SSRF test targets are plain http by design
                 "http://httpbin.org/get",  # Safe public test endpoint
                 "http://127.0.0.1:80",  # Safe localhost test
                 "http://169.254.169.254/",  # Metadata service test (safe check)

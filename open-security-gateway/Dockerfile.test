@@ -51,6 +51,8 @@ RUN chmod +x /usr/local/bin/render_rate_limits.sh
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s --retries=3 \
   CMD curl -f http://localhost/health || exit 1
 
+# Stays root: the test harness reaches the gateway on port 80, which the master
+# process binds; the workers drop to the nginx user (nginx.conf: user nginx).
 EXPOSE 80
 
 # The zones first, as docker-entrypoint.sh does; a refused rate stops the

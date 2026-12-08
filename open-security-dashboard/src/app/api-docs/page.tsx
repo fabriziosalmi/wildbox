@@ -124,6 +124,7 @@ export default function APIDocumentation() {
           <CardContent>
             <ul className="space-y-2 text-sm">
               <li>
+                {/* slopless-disable-next-line VBC-944 -- REPO_DOCS is a module constant and the path is a literal */}
                 <ExternalAnchor href={`${REPO_DOCS}/README.md`}>
                   API documentation index
                 </ExternalAnchor>
@@ -132,6 +133,7 @@ export default function APIDocumentation() {
                 </span>
               </li>
               <li>
+                {/* slopless-disable-next-line VBC-944 -- SITE is a module constant and the path is a literal */}
                 <ExternalAnchor href={`${SITE}/docs.html#gateway-routes`}>
                   Gateway routes
                 </ExternalAnchor>
@@ -140,6 +142,7 @@ export default function APIDocumentation() {
                 </span>
               </li>
               <li>
+                {/* slopless-disable-next-line VBC-944 -- SITE is a module constant and the path is a literal */}
                 <ExternalAnchor href={`${SITE}/guides/authentication/`}>
                   Authentication and sessions
                 </ExternalAnchor>

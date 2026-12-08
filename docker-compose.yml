@@ -377,12 +377,24 @@ services:
           memory: 128M
     security_opt:
       - no-new-privileges:true
+    # OpenResty runs as the nginx user, master process included, and starts
+    # with no effective capability (see the entrypoint). The default set is
+    # used only by the entrypoint's root steps on the mounted paths: chown of
+    # the key and the log directory, a dev certificate written into a host
+    # directory, and su-exec.
+    read_only: true
+    tmpfs:
+      - /run/wildbox-gateway
+      - /tmp
     ports:
       - "80:80"
       - "443:443"
       - "8080:8080"
     volumes:
       - ./open-security-gateway/nginx:/etc/nginx:ro
+      # proxy_cache (max 1g) and the temporary files: on disk, not in the
+      # tmpfs, because the container's memory limit is 512M.
+      - gateway_cache:/var/cache/nginx
       - ./open-security-gateway/logs:/var/log/nginx
       # writable so the entrypoint can generate a self-signed dev cert if none
       # is provided (mount real certs here in production)
@@ -1508,4 +1520,6 @@ volumes:
   sensor_logs:
   sensor_data:
   # The gateway's TLS certificate (no key), for the sensor to trust.
+  # The gateway's proxy cache and temporary files (read_only rootfs).
+  gateway_cache:
   gateway_cert:

@@ -351,6 +351,7 @@ def analyze_network_security(app_data: bytes, platform: str) -> Optional[Network
                     if file_path.endswith(('.xml', '.java', '.kt')):
                         try:
                             file_content = apk.read(file_path).decode('utf-8', errors='ignore')
+                            # slopless-disable-next-line VBC-034 -- the pattern that detects cleartext endpoints in an APK
                             http_urls = re.findall(r'http://[^\s"\'<>]+', file_content)
                             cleartext_endpoints.extend(http_urls)
                             if http_urls:

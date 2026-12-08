@@ -662,6 +662,7 @@ def get_default_config_paths() -> List[Path]:
     # Platform-specific paths
     if os.name == 'nt':  # Windows
         paths.extend([
+            # slopless-disable-next-line VBC-019 -- Windows fallback when PROGRAMFILES is unset
             Path(os.environ.get('PROGRAMFILES', 'C:\\Program Files')) / 'SecuritySensor' / 'config.yaml',
             Path(os.environ.get('APPDATA', '')) / 'SecuritySensor' / 'config.yaml'
         ])

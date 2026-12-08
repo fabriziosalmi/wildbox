@@ -480,6 +480,7 @@ class DataProcessor:
             return 'system_config'
         elif '/bin/' in path_lower or '/sbin/' in path_lower:
             return 'system_binary'
+        # slopless-disable-next-line VBC-019 -- path fragments that classify a monitored file, not a path used here
         elif '/home/' in path_lower or '/users/' in path_lower:
             return 'user_data'
         elif '/var/log/' in path_lower:
