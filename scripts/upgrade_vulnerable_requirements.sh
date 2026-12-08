@@ -28,17 +28,9 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SERVICES=(agents cspm data guardian identity responder sensor tools ci-tools)
-# Must match compile_requirements.sh, lock_dir included: `ci-tools` is the
-# lock of the tools the workflows install, in tests/ci-tools.
-lock_dir() {
-  case "$1" in
-    ci-tools) echo "tests/ci-tools" ;;
-    *) echo "open-security-$1" ;;
-  esac
-}
-PYTHON_VERSION="3.11"
-PYTHON_PLATFORM="linux"
+# SERVICES, lock_dir, PYTHON_VERSION and PYTHON_PLATFORM, shared with
+# compile_requirements.sh so the lock written here is the one it checks.
+. scripts/lock_settings.sh
 SUMMARY_FILE="${SUMMARY_FILE:-/dev/stdout}"
 
 if [ $# -gt 0 ]; then
