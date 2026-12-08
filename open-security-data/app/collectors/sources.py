@@ -455,7 +455,7 @@ class NetAPIHoneypotCollector(HTTPCollector):
             )
             raise
 
-        reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
+        reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
         missing = [c for c in self.REQUIRED_COLUMNS if c not in (reader.fieldnames or [])]
         if missing:
             raise ValueError(

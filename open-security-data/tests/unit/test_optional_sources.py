@@ -56,7 +56,7 @@ def _address_on_sqlite(_type, _compiler, **_kw):
 NETAPI_FEED = (
     "ip,first_seen,last_seen,category,top_threat,threats,country,asn,as_name,sensors\r\n"
     "192.0.2.10,2026-11-20T05:51:56Z,2026-11-24T05:54:26Z,C,ms17-010-exploit,"
-    "ms17-010-exploit,TH,64500,\"EXAMPLE-NET - Example, Ltd\",6\r\n"
+    'ms17-010-exploit,TH,64500,"EXAMPLE-NET - Example, Ltd",6\r\n'
     "198.51.100.20,2026-11-24T04:50:55Z,2026-11-24T07:27:23Z,B,ssh-bruteforce,"
     "ssh-bruteforce|telnet-bruteforce,US,64501,EXAMPLE-AS,2\r\n"
     "203.0.113.30,2026-11-23T01:02:03Z,2026-11-24T09:00:00Z,A,malware-download,"
@@ -69,7 +69,7 @@ HEADER = NETAPI_FEED.split("\r\n")[0] + "\r\n"
 
 BODIES = {
     "/feed.csv": ("text/csv;charset=UTF-8", NETAPI_FEED),
-    "/bom.csv": ("text/csv;charset=UTF-8", "﻿" + NETAPI_FEED),
+    "/bom.csv": ("text/csv;charset=UTF-8", "\ufeff" + NETAPI_FEED),
     "/error.html": ("text/html", "<html><body>Service unavailable</body></html>"),
     "/header-only.csv": ("text/csv;charset=UTF-8", HEADER),
     "/unknown-categories.csv": (
@@ -226,7 +226,12 @@ def test_the_netapi_source_is_collected_from_its_feed(sessions, server, monkeypa
     assert result.items_skipped == 1, result
     sessions.expire_all()
     stored = {row.value: row for row in sessions.query(Indicator)}
-    assert set(stored) == {"192.0.2.10", "198.51.100.20", "203.0.113.30", "203.0.113.40"}
+    assert set(stored) == {
+        "192.0.2.10",
+        "198.51.100.20",
+        "203.0.113.30",
+        "203.0.113.40",
+    }
 
     exploit = stored["192.0.2.10"]
     assert exploit.indicator_type == "ip_address"
@@ -244,9 +249,16 @@ def test_the_netapi_source_is_collected_from_its_feed(sessions, server, monkeypa
     guessing = stored["198.51.100.20"]
     assert guessing.threat_types == ["suspicious"]
     assert guessing.tags == [
-        "honeypot", "netapi", "password-guessing", "ssh-bruteforce", "telnet-bruteforce"
+        "honeypot",
+        "netapi",
+        "password-guessing",
+        "ssh-bruteforce",
+        "telnet-bruteforce",
     ]
-    assert guessing.indicator_metadata["threats"] == ["ssh-bruteforce", "telnet-bruteforce"]
+    assert guessing.indicator_metadata["threats"] == [
+        "ssh-bruteforce",
+        "telnet-bruteforce",
+    ]
 
     # A threat name the tag validator refuses is left out of the tags only.
     malware = stored["203.0.113.30"]
@@ -263,18 +275,33 @@ def test_the_netapi_source_is_collected_from_its_feed(sessions, server, monkeypa
 
 def test_an_item_expires_48_hours_after_its_last_attack():
     collector = source_collectors.NetAPIHoneypotCollector(
-        Source(id=uuid.uuid4(), name="n", source_type="netapi_honeypot", config={}, headers={})
+        Source(
+            id=uuid.uuid4(),
+            name="n",
+            source_type="netapi_honeypot",
+            config={},
+            headers={},
+        )
     )
-    item = collector.parse_item({
-        "ip": "192.0.2.10", "category": "C", "top_threat": "ms17-010-exploit",
-        "threats": "ms17-010-exploit", "last_seen": "2026-11-24T05:54:26Z",
-    })
+    item = collector.parse_item(
+        {
+            "ip": "192.0.2.10",
+            "category": "C",
+            "top_threat": "ms17-010-exploit",
+            "threats": "ms17-010-exploit",
+            "last_seen": "2026-11-24T05:54:26Z",
+        }
+    )
     assert item["expires_at"] == datetime(2026, 11, 26, 5, 54, 26, tzinfo=timezone.utc)
 
     # A time without an offset is UTC: it compares with an aware clock.
-    item = collector.parse_item({
-        "ip": "192.0.2.10", "category": "C", "last_seen": "2026-11-24T05:54:26",
-    })
+    item = collector.parse_item(
+        {
+            "ip": "192.0.2.10",
+            "category": "C",
+            "last_seen": "2026-11-24T05:54:26",
+        }
+    )
     assert item["expires_at"] == datetime(2026, 11, 26, 5, 54, 26, tzinfo=timezone.utc)
 
     # No readable last attack time: 48 hours from now.
