@@ -3,7 +3,7 @@
 # a different OpenSSL and a different set of OS CVEs, with nothing recording
 # which one shipped (WILDBO-BLD-01). Dependabot's docker ecosystem proposes
 # digest bumps as reviewable PRs.
-FROM openresty/openresty:alpine@sha256:2cb90d64192934c26b3749cf744f47edd59277787fe761bd109eeebdc3e2214a
+FROM openresty/openresty:alpine@sha256:8994aa2aaab5f52fe4de69264af620b4b5da47dfd418e862bbcd931e11a60e83
 
 # Build metadata. Nothing used to be baked in, so an image identified by digest,
 # retagged, or copied to another registry lost the link to its commit -- the tag
