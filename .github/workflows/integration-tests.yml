@@ -148,6 +148,17 @@ jobs:
             sed -i "s/^$name=.*/$setting/" .env
           done
 
+      - name: Show what holds the gateway ports
+        # main failed twice (run 52410975920, attempts 1 and 2) with "failed to
+        # bind host port 0.0.0.0:443/tcp: address already in use" while the
+        # PR runs passed. The gateway publishes 80 and 443 on the host and the
+        # suite reaches it at https://localhost, so the ports cannot move.
+        # Print who listens on them before the stack starts, so the next
+        # failure names the process. Read-only, never fails the job.
+        run: |
+          sudo ss -ltnp '( sport = :80 or sport = :443 )' || true
+          docker ps -a --format '{{.Names}} {{.Ports}}' || true
+
       - name: Start the stack
         # No `. ./.env`: docker compose reads it from the project directory by
         # itself, and sourcing it as shell makes every secret a potential
