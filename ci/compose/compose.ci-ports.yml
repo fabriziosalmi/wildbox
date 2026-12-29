@@ -1,4 +1,4 @@
-# CI only. Publishes PostgreSQL on the runner's loopback.
+# CI only. Publishes PostgreSQL and the gateway on the runner's loopback.
 #
 # docker-compose.yml deliberately publishes no port for the database: nothing
 # outside the compose network has any business talking to it. One integration
@@ -13,3 +13,16 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
+
+  # The gateway publishes 80, 443 and 8080 on every host address in
+  # docker-compose.yml. On some hosted runners a process called
+  # outbound-proxy already listens on 127.0.0.2:443, and a bind to
+  # 0.0.0.0:443 then fails with "address already in use" (run 52532655949).
+  # Every CI client reaches the gateway at localhost, so here it publishes
+  # on 127.0.0.1 only. !override replaces the list: a plain list here would
+  # be merged with the one in docker-compose.yml and keep the 0.0.0.0 binds.
+  gateway:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+      - "127.0.0.1:8080:8080"
